@@ -108,7 +108,7 @@
     let found = 0;
     api.meter(0, STARS.length);
     STARS.forEach(([x, y], i) => {
-      const g = add(svg, `<g class="tap-star${i === 0 ? ' pulse' : ''}" transform="translate(${x} ${y})"><circle r="44" fill="transparent"/><circle r="26" fill="url(#g-glow)" opacity=".7"/>${starShape(20, 'star-lit')}</g>`).firstChild;
+      const g = add(svg, `<g class="tgt tap-star${i === 0 ? ' pulse' : ''}" transform="translate(${x} ${y})"><circle r="44" fill="transparent"/><circle r="26" fill="url(#g-glow)" opacity=".7"/>${starShape(20, 'star-lit')}</g>`).firstChild;
       let used = false;
       tapOn(g, () => {
         if (used) return; used = true;
@@ -199,6 +199,173 @@
 
   const SCENES = { angel: angelScene, gift: giftScene };
 
+  // ---------- shared building blocks for the other nights ----------
+  function sky(svg, top, bottom, stars) {
+    const id = 'sk' + Math.random().toString(36).slice(2, 7);
+    let h = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="430"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs><rect x="-1600" y="-1600" width="4000" height="3700" fill="url(#${id})"/>`;
+    if (stars) h += Array.from({ length: 70 }, (_, i) => `<circle cx="${(i * 197) % 1600 - 400}" cy="${(i * 83) % 260}" r="${(i % 3) * 0.5 + 0.7}" fill="#fff" opacity="${0.25 + (i % 4) * 0.12}"/>`).join('');
+    return add(svg, h);
+  }
+  function ground(svg, y, color, bump) {
+    const b = bump == null ? 30 : bump;
+    return add(svg, `<path d="M-1600 ${y} L0 ${y} Q200 ${y - b} 400 ${y} T800 ${y} L2400 ${y} V2000 H-1600Z" fill="${color}"/>`);
+  }
+  // Arms a tappable element once. Returns a disarm function.
+  function target(el, fn, glow) {
+    el.classList.add('tgt');
+    if (glow !== false) el.classList.add('tgt-glow');
+    el.style.cursor = 'pointer';
+    let used = false;
+    const h = e => {
+      e.preventDefault();
+      if (used) return; used = true;
+      el.classList.remove('tgt', 'tgt-glow');
+      el.classList.add('done-t');
+      el.style.cursor = '';
+      fn(e);
+    };
+    el.addEventListener('pointerdown', h);
+    return () => { used = true; el.classList.remove('tgt', 'tgt-glow'); };
+  }
+  // Tap targets one after another. onTap may return a delay (ms) before the next one arms.
+  function sequence(api, els, onTap, onAll, o) {
+    o = o || {};
+    const base = o.base || 0, total = o.total || els.length;
+    api.meter(base, total);
+    (function arm(k) {
+      target(els[k], () => {
+        api.sfx.chime(base + k);
+        api.meter(base + k + 1, total);
+        const wait = onTap(k, els[k]) || 0;
+        later(wait, () => { if (k + 1 < els.length) arm(k + 1); else onAll(); }, api.timers);
+      }, o.glow);
+    })(0);
+  }
+  // Tap targets in any order.
+  function anyOrder(api, els, onTap, onAll, o) {
+    o = o || {};
+    const base = o.base || 0, total = o.total || els.length;
+    let n = 0;
+    api.meter(base, total);
+    els.forEach((el, k) => target(el, () => {
+      api.sfx.chime(base + n);
+      const idx = n++;
+      api.meter(base + n, total);
+      const wait = onTap(k, el, idx) || 0;
+      if (n === els.length) later(wait, onAll, api.timers);
+    }, o.glow));
+  }
+  function svgPoint(svg, e) {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  // Drag el to (tx, ty). A plain tap also works: it glides there by itself.
+  function dragTo(svg, api, el, tx, ty, onDrop, o) {
+    o = o || {};
+    const bb = el.getBBox(), cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2;
+    let dx = 0, dy = 0, start = null, done = false;
+    el.classList.add('tgt', 'tgt-glow');
+    el.style.cursor = 'grab';
+    const set = () => el.setAttribute('transform', `translate(${dx} ${dy})`);
+    const finish = () => {
+      done = true; el.classList.remove('tgt', 'tgt-glow'); el.classList.add('done-t'); el.style.cursor = '';
+      const fx = dx, fy = dy, ex = tx - cx, ey = ty - cy;
+      tween(api.reduced ? 1 : 380, t => { const e = ease(t); dx = fx + (ex - fx) * e; dy = fy + (ey - fy) * e; set(); }, onDrop, api.timers);
+    };
+    el.addEventListener('pointerdown', e => {
+      if (done) return;
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+      const p = svgPoint(svg, e); start = { x: p.x, y: p.y, dx, dy, moved: 0 };
+      el.classList.remove('tgt-glow');
+    });
+    el.addEventListener('pointermove', e => {
+      if (!start || done) return;
+      const p = svgPoint(svg, e);
+      dx = start.dx + p.x - start.x; dy = start.dy + p.y - start.y;
+      if (o.axis === 'x') dy = 0;
+      start.moved = Math.max(start.moved, Math.hypot(p.x - start.x, p.y - start.y));
+      set();
+    });
+    const up = () => {
+      if (!start || done) return;
+      const moved = start.moved; start = null;
+      const dist = Math.hypot(cx + dx - tx, cy + dy - ty);
+      if (moved < 12 || dist < (o.radius || 90)) finish();
+      else { el.classList.add('tgt-glow'); const fx = dx, fy = dy; tween(250, t => { dx = fx * (1 - t); dy = fy * (1 - t); set(); }, null, api.timers); }
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
+  // Move a group by an offset over time.
+  function slide(el, from, to, ms, api, then, arc) {
+    tween(api.reduced ? 1 : ms, t => {
+      const e = easeInOut(t);
+      const x = from[0] + (to[0] - from[0]) * e, y = from[1] + (to[1] - from[1]) * e - (arc ? Math.sin(Math.PI * t) * arc : 0);
+      const s = from[2] == null ? 1 : from[2] + ((to[2] == null ? 1 : to[2]) - from[2]) * e;
+      el.setAttribute('transform', `translate(${x} ${y})` + (s !== 1 ? ` scale(${s})` : ''));
+    }, then, api.timers);
+  }
+  function fadeIn(el, ms, api, then) { tween(api.reduced ? 1 : (ms || 500), t => el.setAttribute('opacity', t), then, api.timers); }
+  function fadeOut(el, ms, api, then) { tween(api.reduced ? 1 : (ms || 500), t => el.setAttribute('opacity', 1 - t), then, api.timers); }
+  function hearts(svg, x, y, api, n) {
+    for (let i = 0; i < (n || 3); i++) {
+      const g = add(svg, `<path d="M0 8 C-12 0 -12 -10 -6 -12 C-2 -13 0 -10 0 -8 C0 -10 2 -13 6 -12 C12 -10 12 0 0 8Z" fill="#F09AAE" transform="translate(${x} ${y})"/>`).firstChild;
+      const ox = (i - ((n || 3) - 1) / 2) * 26;
+      later(i * 150, () => tween(api.reduced ? 1 : 1300, t => {
+        g.setAttribute('transform', `translate(${x + ox * t} ${y - 90 * t}) scale(${1 + t})`); g.setAttribute('opacity', 1 - t * t);
+      }, () => g.remove(), api.timers), api.timers);
+    }
+  }
+  function say(svg, api, x, y, text, w, wait) {
+    const b = verseBubble(svg, x, y, text, w);
+    later(wait || 0, () => { fadeIn(b, 400, api); api.sfx.sparkle(); }, api.timers);
+    return b;
+  }
+
+  const ROBES = ['#8A5A44', '#4E7A64', '#C08B3E', '#6B5B95', '#A0522D', '#5D7B9D', '#9C6644', '#3F6E8C'];
+  const CLOTHS = ['#E8DCC2', '#D9C2A3', '#C9A27A', '#E7D7C9', '#B9A58C'];
+  const SKINS = ['#B9825A', '#A8724C', '#C68B59', '#9A6440', '#B07A50'];
+  const jesus = (x, y, h, cls) => peg({ x, y, h, robe: '#F3EBDD', sash: '#B8445A', skin: '#A8724C', cls });
+  const mary = (x, y, h) => peg({ x, y, h, robe: '#4C7BD9', cloth: '#DCE6F7', skin: '#B9825A' });
+  const joseph = (x, y, h) => peg({ x, y, h, robe: '#8A5A44', cloth: '#C9A27A', skin: '#A8724C' });
+  const person = (i, x, y, h, o) => peg(Object.assign({ x, y, h, robe: ROBES[i % ROBES.length], cloth: i % 2 ? CLOTHS[i % CLOTHS.length] : null, skin: SKINS[i % SKINS.length] }, o || {}));
+  function clayHouse(x, y, w, h, o) {
+    o = o || {};
+    const wall = o.wall || '#C9A27A', roof = o.roof || '#A7835C';
+    return `<rect x="${x}" y="${y - h}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x - 8}" y="${y - h - 12}" width="${w + 16}" height="14" rx="3" fill="${roof}"/>` +
+      (o.door !== false ? `<path d="M${x + w / 2 - 20} ${y} V${y - 58} Q${x + w / 2} ${y - 78} ${x + w / 2 + 20} ${y - 58} V${y}Z" fill="${o.doorColor || '#4A3424'}"/>` : '') +
+      (o.window !== false ? `<rect x="${x + w - 52}" y="${y - h + 26}" width="34" height="30" rx="3" fill="${o.lit ? '#F4C75A' : '#5A4632'}"/>` : '');
+  }
+  function sheepArt(x, y, s, flip) {
+    return `<g transform="translate(${x} ${y}) scale(${(flip ? -1 : 1) * (s || 1)} ${s || 1})"><path d="M-6 6 v14 M10 6 v14" stroke="#3A3040" stroke-width="5" stroke-linecap="round"/><ellipse cx="2" cy="0" rx="26" ry="18" fill="#FBF6EC"/><circle cx="-14" cy="-8" r="10" fill="#FBF6EC"/><circle cx="12" cy="-10" r="11" fill="#FBF6EC"/><ellipse cx="-28" cy="-2" rx="9" ry="11" fill="#3A3040"/></g>`;
+  }
+  function donkeyArt(x, y, s) {
+    return `<g transform="translate(${x} ${y}) scale(${s || 1})"><path d="M-30 0 v34 M-14 4 v30 M20 4 v30 M34 0 v34" stroke="#6E6470" stroke-width="7" stroke-linecap="round"/><ellipse cx="2" cy="0" rx="42" ry="22" fill="#8E8590"/><path d="M34 -6 L52 -34 L66 -30 L50 4Z" fill="#8E8590"/><ellipse cx="62" cy="-34" rx="14" ry="10" fill="#8E8590"/><path d="M54 -42 l-4 -20 l8 16Z M62 -42 l2 -20 l4 18Z" fill="#6E6470"/><circle cx="66" cy="-36" r="2" fill="#2A2430"/></g>`;
+  }
+  function fishArt(x, y, s, color, flip) {
+    return `<g transform="translate(${x} ${y}) scale(${(flip ? -1 : 1) * (s || 1)} ${s || 1})"><path d="M-20 0 C-10 -12 12 -12 20 0 C12 12 -10 12 -20 0Z" fill="${color}"/><path d="M18 0 L32 -10 L30 0 L32 10Z" fill="${color}"/><circle cx="-11" cy="-2" r="2.4" fill="#1D2547"/></g>`;
+  }
+  function cloudArt(x, y, s, c) {
+    return `<g transform="translate(${x} ${y}) scale(${s || 1})" fill="${c || '#fff'}"><ellipse cx="0" cy="0" rx="46" ry="24"/><ellipse cx="-34" cy="8" rx="28" ry="18"/><ellipse cx="36" cy="8" rx="30" ry="18"/><ellipse cx="10" cy="-16" rx="26" ry="20"/></g>`;
+  }
+  function lampArt(x, y, lit) {
+    return `<g transform="translate(${x} ${y})"><path d="M-22 0 C-22 -10 22 -10 22 0 C22 8 8 10 0 10 C-8 10 -22 8 -22 0Z" fill="#B8784A"/><path d="M18 -4 L30 -8 L26 2Z" fill="#B8784A"/>${lit ? '<circle cx="29" cy="-18" r="18" fill="url(#g-glow)"/><path d="M29 -8 C22 -14 26 -22 29 -28 C32 -22 36 -14 29 -8Z" fill="#FFD36B"/>' : ''}</g>`;
+  }
+  function babyArt(x, y, s) {
+    return `<g transform="translate(${x} ${y}) scale(${s || 1})"><circle r="34" fill="url(#g-glow)"/><ellipse cx="4" cy="2" rx="22" ry="11" fill="#FBF6EC"/><path d="M-6 -6 Q6 -2 20 -8 M-4 8 Q8 4 22 8" stroke="#E6DCCB" stroke-width="2" fill="none"/><circle cx="-18" cy="-1" r="9" fill="#B9825A"/></g>`;
+  }
+  function mangerArt(x, y, s) {
+    return `<g transform="translate(${x} ${y}) scale(${s || 1})"><path d="M-40 34 L-18 0 M40 34 L18 0 M-18 34 L-40 0 M18 34 L40 0" stroke="#8A5E3A" stroke-width="7" stroke-linecap="round"/><path d="M-46 -4 H46 L36 16 H-36Z" fill="#A87448"/><path d="M-36 -4 C-30 -14 -22 -8 -16 -16 C-10 -8 -2 -18 4 -10 C10 -18 18 -8 24 -16 C28 -8 34 -12 36 -4Z" fill="#E7C46B"/></g>`;
+  }
+  function camelArt(x, y, s) {
+    return `<g transform="translate(${x} ${y}) scale(${s || 1})"><path d="M-30 0 v40 M-16 4 v36 M18 4 v36 M32 0 v40" stroke="#B58A5A" stroke-width="7" stroke-linecap="round"/><path d="M-44 4 C-44 -14 -26 -20 -16 -34 C-6 -20 4 -20 12 -34 C22 -20 40 -16 42 2 C42 12 -44 14 -44 4Z" fill="#C9A06A"/><path d="M38 -2 C52 -10 54 -36 58 -46 L72 -46 C72 -38 66 -40 62 -30 C58 -14 54 4 40 8Z" fill="#C9A06A"/><circle cx="66" cy="-44" r="2" fill="#3A2A1A"/></g>`;
+  }
+
+  window.SCENEKIT = { add, makeSVG, sky, ground, target, sequence, anyOrder, dragTo, slide, fadeIn, fadeOut, hearts, say, burst, tween, later, tapOn, ease, easeInOut, verseBubble, ornInline,
+    peg, angel, starShape, jesus, mary, joseph, person, clayHouse, sheepArt, donkeyArt, fishArt, cloudArt, lampArt, babyArt, mangerArt, camelArt, ROBES };
+  function register(id, fn) { SCENES[id] = fn; }
+
   // Starts a scene. Returns a stop function.
   function run(id, root, day, opts) {
     root.innerHTML = '';
@@ -217,5 +384,5 @@
     };
   }
 
-  window.SCENES = { run, has: id => !!SCENES[id], helpers: { ornInline, makeSVG, add, tween, later, tapOn, nightSky, verseBubble, burst, ease, easeInOut } };
+  window.SCENES = { run, register, has: id => !!SCENES[id], helpers: { ornInline, makeSVG, add, tween, later, tapOn, nightSky, verseBubble, burst, ease, easeInOut } };
 })();
