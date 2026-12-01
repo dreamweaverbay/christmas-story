@@ -1,5 +1,5 @@
 (function () {
-  const { DAYS, SECTIONS, SYM } = window.STORY;
+  const { DAYS, SECTIONS, SYM, TIMELINE } = window.STORY;
   const { treeSVG, ornamentSVG, mysterySVG, ICONS, sfx } = window.ART;
   const $ = id => document.getElementById(id);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,10 +91,11 @@
       $('tonightNote').textContent = `Next story: ${DAYS[nd].title}`;
       btn.hidden = true;
     }
+    $('timelineBtn').hidden = !done.has(24);
     renderRoad(done, open ? nd : null);
   }
 
-  const ROAD_ICON = { promise: 'angel', life: 'boat', kept: 'stone', born: 'manger' };
+  const ROAD_ICON = { promise: 'angel', life: 'boat', kept: 'crossPlain', born: 'manger' };
   function renderRoad(done, next) {
     const road = $('road');
     road.innerHTML = SECTIONS.map(s => {
@@ -154,7 +155,7 @@
     cur = { day, replay };
     $('stage').hidden = false;
     $('home').setAttribute('aria-hidden', 'true');
-    $('stageWhere').textContent = d.bonus ? 'Christmas Day' : `Night ${day}${d.section ? ': ' + d.section.name : ''}`;
+    $('stageWhere').textContent = d.bonus ? `Christmas Day: ${d.title}` : `Night ${day}: ${d.title}`;
     $('stageTitle').textContent = d.title;
     $('introDay').textContent = d.bonus ? 'Christmas Day bonus' : `Night ${day} of 24`;
     $('introHint').textContent = d.hint;
@@ -280,16 +281,24 @@
         if (spot) { spot.classList.add('just-hung'); }
         if (d.topper) sfx.star(); else sfx.hang();
         setTimeout(() => {
+          const toTimeline = day === 24;
           if (state.talk) {
             $('talkQ').textContent = d.talk;
+            $('talkDone').textContent = toTimeline ? 'See the whole story' : 'Goodnight';
+            $('talkDone').dataset.next = toTimeline ? 'timeline' : '';
             $('talk').hidden = false;
             $('talkDone').focus();
+          } else if (toTimeline) {
+            setTimeout(openTimeline, 800);
           }
         }, d.topper ? 1800 : 900);
       }, reduced ? 50 : 950);
     };
   }
-  $('talkDone').addEventListener('click', () => { $('talk').hidden = true; sfx.soft(); });
+  $('talkDone').addEventListener('click', () => {
+    $('talk').hidden = true; sfx.soft();
+    if ($('talkDone').dataset.next === 'timeline') { $('talkDone').dataset.next = ''; openTimeline(); }
+  });
 
   // ---------- ornament replay card ----------
   function showOrn(day) {
@@ -300,11 +309,42 @@
     $('ornTitle').textContent = d.title;
     $('ornVerse').innerHTML = `“${escapeHTML(d.key.text)}” <span>${d.key.ref}</span>`;
     $('ornInfo').hidden = false;
-    $('ornPlay').onclick = () => { $('ornInfo').hidden = true; openStory(day, true, 'play'); };
-    $('ornRead').onclick = () => { $('ornInfo').hidden = true; openStory(day, true); };
+    $('ornPlay').onclick = () => { $('ornInfo').hidden = true; closeTimeline(); openStory(day, true, 'play'); };
+    $('ornRead').onclick = () => { $('ornInfo').hidden = true; closeTimeline(); openStory(day, true); };
     $('ornPlay').focus();
   }
   $('ornClose').addEventListener('click', () => { $('ornInfo').hidden = true; });
+
+  // ---------- timeline: the whole story in the order it happened ----------
+  function openTimeline() {
+    const done = doneSet();
+    let i = 0;
+    $('tlTrack').innerHTML = TIMELINE.map(ch => `<li class="tl-chapter"><h3>${ch.name}</h3><ol class="tl-stops">` +
+      ch.days.map(day => {
+        const d = DAYS[day], has = done.has(day) || state.peek;
+        return `<li><button class="tl-stop${has ? '' : ' later'}" data-day="${day}" style="--i:${i++}" ${has ? '' : 'aria-disabled="true"'}>
+          <span class="tl-orn">${has ? ornamentSVG(day) : mysterySVG(day)}</span>
+          <span class="tl-night">${d.bonus ? 'Christmas Day' : 'Night ' + day}</span>
+          <span class="tl-name">${d.title}</span>
+          <span class="tl-ref">${d.refText}</span></button></li>`;
+      }).join('') + '</ol></li>').join('');
+    $('tlTrack').querySelectorAll('.tl-stop:not(.later)').forEach(b => b.addEventListener('click', () => showOrn(+b.dataset.day)));
+    const tl = $('timeline');
+    tl.hidden = false;
+    tl.classList.remove('reveal'); void tl.offsetWidth; tl.classList.add('reveal');
+    $('tlScroll').scrollLeft = 0;
+    $('home').setAttribute('aria-hidden', 'true');
+    sfx.glory();
+    $('tlBack').focus();
+  }
+  function closeTimeline() {
+    $('timeline').hidden = true;
+    $('home').removeAttribute('aria-hidden');
+  }
+  $('timelineBtn').addEventListener('click', () => { sfx.tap(); openTimeline(); });
+  $('tlBack').addEventListener('click', closeTimeline);
+  $('tlPrev').addEventListener('click', () => $('tlScroll').scrollBy({ left: -$('tlScroll').clientWidth * 0.7, behavior: reduced ? 'auto' : 'smooth' }));
+  $('tlNext').addEventListener('click', () => $('tlScroll').scrollBy({ left: $('tlScroll').clientWidth * 0.7, behavior: reduced ? 'auto' : 'smooth' }));
 
   // ---------- grown-up gate + settings ----------
   let gateAnswer = 0, gateInput = '';

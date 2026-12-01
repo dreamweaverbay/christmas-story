@@ -53,10 +53,74 @@
     if (d.bonus) return `<g transform="translate(${x - r} ${y - r}) scale(${r / 50})">${giftArt()}</g>`;
     return `<g transform="translate(${x} ${y})">${bauble(day, r)}</g>`;
   }
+  // Breaks text into lines no wider than maxW (measured with the real font). Returns the widest line.
+  function wrapText(textEl, text, maxW, x, lineH) {
+    const words = text.split(' ');
+    textEl.textContent = '';
+    const probe = document.createElementNS(NS, 'tspan');
+    textEl.appendChild(probe);
+    const width = str => { probe.textContent = str; return probe.getComputedTextLength(); };
+    const breakAt = limit => {
+      const out = []; let c = '';
+      words.forEach(w => {
+        const next = c ? c + ' ' + w : w;
+        if (c && width(next) > limit) { out.push(c); c = w; } else c = next;
+      });
+      if (c) out.push(c);
+      return out;
+    };
+    let lines = breakAt(maxW);
+    // Even out the lines so the last one isn't a single stray word.
+    if (lines.length > 1) {
+      let lo = maxW / lines.length, hi = maxW;
+      for (let i = 0; i < 8; i++) {
+        const mid = (lo + hi) / 2;
+        if (breakAt(mid).length > lines.length) lo = mid; else hi = mid;
+      }
+      lines = breakAt(hi);
+    }
+    let widest = 0;
+    lines.forEach(l => { widest = Math.max(widest, width(l)); });
+    probe.remove();
+    lines.forEach((l, i) => {
+      const t = document.createElementNS(NS, 'tspan');
+      t.setAttribute('x', x);
+      if (i) t.setAttribute('dy', lineH);
+      t.textContent = l;
+      textEl.appendChild(t);
+    });
+    return { lines: lines.length, width: widest };
+  }
+  // Speech bubble whose bottom edge sits at y+22, with its tail pointing at x. It grows to fit the text.
   function verseBubble(svg, x, y, text, w) {
-    w = w || 300;
-    const g = add(svg, `<g class="bubble" opacity="0"><rect x="${x - w / 2}" y="${y - 34}" width="${w}" height="56" rx="28" fill="#FFF8E7"/><path d="M${x - 10} ${y + 20} L${x + 4} ${y + 40} L${x + 14} ${y + 20}Z" fill="#FFF8E7"/><text x="${x}" y="${y + 2}" text-anchor="middle" class="bubble-text">${text}</text></g>`);
-    return g.firstChild;
+    const maxW = Math.min(Math.max(w || 300, 460), 720);
+    const g = add(svg, `<g class="bubble" opacity="0"><rect fill="#FFF8E7" rx="28"/><path fill="#FFF8E7"/><text text-anchor="middle" class="bubble-text"></text></g>`).firstChild;
+    const rect = g.querySelector('rect'), tail = g.querySelector('path'), t = g.querySelector('text');
+    let bx = x;
+    const fit = wrapText(t, text, maxW - 48, bx, 30);
+    const bw = Math.min(760, Math.max(140, fit.width + 56)), H = 26 + 30 * fit.lines;
+    bx = Math.min(Math.max(x, 20 + bw / 2), 780 - bw / 2);
+    t.querySelectorAll('tspan').forEach(sp => sp.setAttribute('x', bx));
+    const top = y + 22 - H;
+    t.setAttribute('y', top + 36);
+    rect.setAttribute('x', bx - bw / 2); rect.setAttribute('y', top); rect.setAttribute('width', bw); rect.setAttribute('height', H);
+    rect.setAttribute('rx', Math.min(28, H / 2));
+    const tx = Math.min(Math.max(x, bx - bw / 2 + 30), bx + bw / 2 - 30);
+    tail.setAttribute('d', `M${tx - 10} ${y + 20} L${tx + 4} ${y + 40} L${tx + 14} ${y + 20}Z`);
+    return g;
+  }
+  // A rounded label that fits its text, centered on x with its bottom at y.
+  function label(svg, x, y, text, maxW, cls) {
+    const g = add(svg, `<g opacity="0"><rect fill="#FFF8E7"/><text text-anchor="middle" class="${cls || 'sign-text'}"></text></g>`).firstChild;
+    const rect = g.querySelector('rect'), t = g.querySelector('text');
+    const fs = parseFloat(getComputedStyle(t).fontSize) || 20, lh = Math.round(fs * 1.25);
+    const fit = wrapText(t, text, (maxW || 700) - 40, x, lh);
+    const bw = fit.width + 40, H = lh * fit.lines + fs * 0.9;
+    const top = y - H;
+    t.setAttribute('y', top + fs * 0.45 + fs * 0.8);
+    rect.setAttribute('x', x - bw / 2); rect.setAttribute('y', top); rect.setAttribute('width', bw); rect.setAttribute('height', H);
+    rect.setAttribute('rx', Math.min(18, H / 2));
+    return g;
   }
   function burst(svg, x, y, timers, color) {
     const g = add(svg, Array.from({ length: 12 }, (_, i) => {
@@ -362,7 +426,7 @@
     return `<g transform="translate(${x} ${y}) scale(${s || 1})"><path d="M-30 0 v40 M-16 4 v36 M18 4 v36 M32 0 v40" stroke="#B58A5A" stroke-width="7" stroke-linecap="round"/><path d="M-44 4 C-44 -14 -26 -20 -16 -34 C-6 -20 4 -20 12 -34 C22 -20 40 -16 42 2 C42 12 -44 14 -44 4Z" fill="#C9A06A"/><path d="M38 -2 C52 -10 54 -36 58 -46 L72 -46 C72 -38 66 -40 62 -30 C58 -14 54 4 40 8Z" fill="#C9A06A"/><circle cx="66" cy="-44" r="2" fill="#3A2A1A"/></g>`;
   }
 
-  window.SCENEKIT = { add, makeSVG, sky, ground, target, sequence, anyOrder, dragTo, slide, fadeIn, fadeOut, hearts, say, burst, tween, later, tapOn, ease, easeInOut, verseBubble, ornInline,
+  window.SCENEKIT = { add, makeSVG, wrapText, label, sky, ground, target, sequence, anyOrder, dragTo, slide, fadeIn, fadeOut, hearts, say, burst, tween, later, tapOn, ease, easeInOut, verseBubble, ornInline,
     peg, angel, starShape, jesus, mary, joseph, person, clayHouse, sheepArt, donkeyArt, fishArt, cloudArt, lampArt, babyArt, mangerArt, camelArt, ROBES };
   function register(id, fn) { SCENES[id] = fn; }
 

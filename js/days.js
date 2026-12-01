@@ -43,6 +43,7 @@
     cross: '<path class="f o" d="M16 76 A34 34 0 0 1 84 76Z"/><rect x="46" y="18" width="8" height="64" class="f"/><rect x="32" y="32" width="36" height="8" class="f"/><path class="s" stroke-width="4" d="M10 78 H90"/>',
     stone: '<path class="f o" d="M18 82 V52 C18 30 34 20 50 20 C40 30 38 46 38 82Z"/><path class="d" d="M36 82 V54 C36 40 42 32 50 30 C56 36 58 46 58 82Z"/><circle cx="66" cy="62" r="20" class="f"/><path class="s" stroke-width="3" stroke-linecap="round" d="M48 40 l-8 -6 M50 52 h-10 M52 30 l-4 -10"/>',
     manger: '<path class="s" stroke-width="5" stroke-linecap="round" d="M22 84 L40 52 M78 84 L60 52 M40 84 L22 52 M60 84 L78 52"/><path class="f" d="M18 50 H82 L74 64 H26Z"/><path class="f o" d="M26 50 C30 42 36 46 40 40 C44 46 50 38 54 44 C58 38 64 46 68 40 C70 46 74 44 74 50Z"/><ellipse cx="50" cy="44" rx="10" ry="6" class="f"/>',
+    crossPlain: '<rect x="43" y="10" width="14" height="80" rx="2" class="f"/><rect x="22" y="28" width="56" height="14" rx="2" class="f"/>',
     star: '<path class="f" d="M50 10 L59 38 L88 38 L64 55 L73 84 L50 66 L27 84 L36 55 L12 38 L41 38Z"/>',
     gift: '<rect x="20" y="40" width="60" height="42" rx="4" class="f"/><rect x="16" y="30" width="68" height="14" rx="3" class="f o"/><rect x="45" y="30" width="10" height="52" class="d"/><path class="s" stroke-width="4" fill="none" d="M50 30 C40 14 26 20 34 28 C38 30 46 30 50 30 C54 30 62 30 66 28 C74 20 60 14 50 30Z"/>',
   };
@@ -163,5 +164,15 @@
     d.section = SECTIONS.find(s => i >= s.days[0] && i <= s.days[1]) || null;
   });
 
-  window.STORY = { DAYS, SECTIONS, SYM, GLASS };
+  // The order things actually happened, for the timeline at the end.
+  const TIMELINE = [
+    { name: 'Before Jesus was born', days: [1, 2, 3] },
+    { name: 'Jesus is born', days: [23, 24, 25] },
+    { name: 'Jesus grows up', days: [4] },
+    { name: 'Jesus teaches and heals', days: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] },
+    { name: 'His last week', days: [19, 20, 21] },
+    { name: 'He is alive!', days: [22] },
+  ];
+
+  window.STORY = { DAYS, SECTIONS, SYM, GLASS, TIMELINE };
 })();

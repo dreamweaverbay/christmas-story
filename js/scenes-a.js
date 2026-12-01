@@ -364,19 +364,17 @@
     const lines = ['Our Father in heaven, may your name be kept holy.', 'May your Kingdom come.', 'May your will be done on earth, as it is in heaven.', 'Give us day by day our daily bread.', 'Forgive us our sins, for we ourselves also forgive everyone who is indebted to us.', 'Bring us not into temptation, but deliver us from the evil one.'];
     const xs = [120, 230, 340, 460, 570, 680];
     const lamps = xs.map((x, i) => add(svg, `<g>${K.lampArt(x, 380 + (i % 2) * 14, false)}<rect x="${x - 40}" y="${330 + (i % 2) * 14}" width="90" height="80" fill="transparent"/></g>`).firstChild);
-    const banner = add(svg, '<g opacity="0"><rect x="40" y="430" width="720" height="58" rx="18" fill="#FFF8E7"/><text x="400" y="467" text-anchor="middle" class="prayer-text"></text></g>').firstChild;
-    const txt = banner.querySelector('text');
+    let banner = null;
+    const show = text => { if (banner) banner.remove(); banner = K.label(svg, 400, 472, text, 740, 'prayer-text'); banner.setAttribute('opacity', 1); };
     api.hint('Tap a lamp to light it');
     sequence(api, lamps, (k, el) => {
       el.innerHTML = K.lampArt(xs[k], 380 + (k % 2) * 14, true);
-      txt.textContent = lines[k];
-      txt.style.fontSize = lines[k].length > 60 ? '19px' : '24px';
-      banner.setAttribute('opacity', 1);
+      show(lines[k]);
       if (k === 0) api.hint('');
       return 1600;
     }, () => {
       api.sfx.glory();
-      txt.textContent = 'Amen.'; txt.style.fontSize = '28px';
+      show('Amen.');
       later(1800, api.done, api.timers);
     });
   });

@@ -378,7 +378,7 @@
     sequence(api, doors, (k, el) => {
       slide(travelers, [tx, 0], [xs[k] - 120, 0], 700, api); tx = xs[k] - 120;
       if (k < 2) {
-        const no = add(svg, `<g opacity="0"><rect x="${xs[k] - 54}" y="300" width="108" height="36" rx="18" fill="#FFF8E7"/><text x="${xs[k]}" y="324" text-anchor="middle" class="sign-text">No room</text></g>`).firstChild;
+        const no = K.label(svg, xs[k], 336, 'No room', 200);
         later(500, () => { fadeIn(no, 300, api); api.sfx.soft(); }, api.timers);
         later(1700, () => fadeOut(no, 300, api), api.timers);
         return 1500;

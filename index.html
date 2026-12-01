@@ -13,9 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..700,50..100&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -36,6 +34,7 @@
       <h2 class="tonight-title" id="tonightTitle"></h2>
       <p class="tonight-note" id="tonightNote"></p>
       <button class="btn btn-gold big" id="openBtn">Open tonight’s story</button>
+      <div class="home-actions-alt"><button class="btn btn-quiet" id="timelineBtn" hidden>See the whole story</button></div>
       <p class="sleeps" id="sleeps"></p>
     </div>
   </div>
@@ -93,6 +92,21 @@
       <p class="verse-ref" id="verseRef"></p>
       <button class="btn btn-gold big" id="toHang">Hang it on the tree</button>
     </div>
+  </div>
+</section>
+
+<!-- TIMELINE: the whole story in the order it happened -->
+<section class="timeline" id="timeline" role="dialog" aria-modal="true" aria-labelledby="tlTitle" hidden>
+  <div class="stage-bar">
+    <button class="icon-btn" id="tlBack" aria-label="Back to the tree" data-icon="back"></button>
+    <h2 class="tl-title" id="tlTitle">The whole story, in order</h2>
+    <span class="tl-spacer"></span>
+  </div>
+  <p class="tl-lead">Here’s everything you read this month, in the order it happened. Tap an ornament to hear its story again.</p>
+  <div class="tl-scroll" id="tlScroll"><ol class="tl-track" id="tlTrack"></ol></div>
+  <div class="tl-nav">
+    <button class="icon-btn" id="tlPrev" aria-label="Earlier in the story" data-icon="back"></button>
+    <button class="icon-btn" id="tlNext" aria-label="Later in the story" data-icon="back"></button>
   </div>
 </section>
 
