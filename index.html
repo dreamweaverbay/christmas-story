@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Christmas Story</title>
+<meta name="description" content="Read the story of Jesus from Luke, one night at a time, and fill a Christmas tree with ornaments.">
+<meta name="theme-color" content="#1D2547">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Christmas Story">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..700,50..100&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main id="home" aria-label="The Christmas Story">
+  <header class="topbar">
+    <h1 class="wordmark">The Christmas Story</h1>
+    <button class="icon-btn sound-btn" aria-label="Sound on or off"></button>
+    <button class="icon-btn" id="grownupBtn" aria-label="Grown-up settings" data-icon="gear"></button>
+  </header>
+
+  <div class="home-body">
+    <div class="tree-wrap" id="treeWrap"></div>
+
+    <div class="tonight" id="tonight">
+      <p class="tonight-day" id="tonightDay"></p>
+      <h2 class="tonight-title" id="tonightTitle"></h2>
+      <p class="tonight-note" id="tonightNote"></p>
+      <button class="btn btn-gold big" id="openBtn">Open tonight's story</button>
+      <p class="sleeps" id="sleeps"></p>
+    </div>
+  </div>
+
+  <nav class="road" id="road" aria-label="The story road"></nav>
+</main>
+
+<!-- STORY STAGE -->
+<section class="stage" id="stage" role="dialog" aria-modal="true" aria-labelledby="stageTitle" hidden>
+  <div class="stage-bar">
+    <button class="icon-btn" id="stageBack" aria-label="Back to the tree" data-icon="back"></button>
+    <p class="stage-where" id="stageWhere"></p>
+    <button class="icon-btn sound-btn" aria-label="Sound on or off"></button>
+  </div>
+
+  <!-- step: choose how to read -->
+  <div class="step" id="stepIntro">
+    <div class="intro-card">
+      <div class="intro-orn" id="introOrn" aria-hidden="true"></div>
+      <p class="intro-day" id="introDay"></p>
+      <h2 id="stageTitle"></h2>
+      <p class="intro-hint" id="introHint"></p>
+      <div class="intro-choices">
+        <button class="btn btn-gold big" id="readHere">Read it here</button>
+        <button class="btn btn-quiet big" id="readBible">Read from my Bible</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- step: read on screen -->
+  <div class="step" id="stepRead" hidden>
+    <article class="reading" id="reading" tabindex="-1"></article>
+    <div class="read-foot"><button class="btn btn-gold big" id="readDone">We read it</button></div>
+  </div>
+
+  <!-- step: read from your Bible -->
+  <div class="step" id="stepBible" hidden>
+    <div class="bible-card">
+      <p class="bible-lead">Open your Bible to</p>
+      <p class="bible-ref" id="bibleRef"></p>
+      <p class="bible-find" id="bibleFind"></p>
+      <p class="bible-hint" id="bibleHint"></p>
+      <button class="btn btn-gold big" id="bibleDone">We read it</button>
+      <button class="link-btn" id="bibleSwitch">Show the words here instead</button>
+    </div>
+  </div>
+
+  <!-- step: play -->
+  <div class="step step-play" id="stepPlay" hidden>
+    <p class="play-hint" id="playHint" aria-live="polite"></p>
+    <div class="scene" id="scene"></div>
+    <div class="meter" id="meter" aria-hidden="true"></div>
+    <div class="verse-card" id="verseCard" hidden>
+      <p class="verse-text" id="verseText"></p>
+      <p class="verse-ref" id="verseRef"></p>
+      <button class="btn btn-gold big" id="toHang">Hang it on the tree</button>
+    </div>
+  </div>
+</section>
+
+<!-- HANG + TALK overlay on the home screen -->
+<div class="hang" id="hang" hidden>
+  <button class="hang-orn" id="hangOrn" aria-label="Hang the ornament on the tree"></button>
+  <p class="hang-hint" id="hangHint">Tap to hang it</p>
+</div>
+
+<div class="modal" id="talk" hidden>
+  <div class="modal-card talk-card" role="dialog" aria-modal="true" aria-labelledby="talkTitle">
+    <h3 id="talkTitle">Talk about it</h3>
+    <p class="talk-q" id="talkQ"></p>
+    <button class="btn btn-gold" id="talkDone">Goodnight</button>
+  </div>
+</div>
+
+<!-- ornament replay -->
+<div class="modal" id="ornInfo" hidden>
+  <div class="modal-card orn-card" role="dialog" aria-modal="true" aria-labelledby="ornTitle">
+    <div class="orn-big" id="ornBig" aria-hidden="true"></div>
+    <p class="orn-day" id="ornDay"></p>
+    <h3 id="ornTitle"></h3>
+    <p class="orn-verse" id="ornVerse"></p>
+    <div class="orn-actions">
+      <button class="btn btn-gold" id="ornPlay">Play it again</button>
+      <button class="btn btn-quiet" id="ornRead">Read it again</button>
+    </div>
+    <button class="link-btn" id="ornClose">Close</button>
+  </div>
+</div>
+
+<!-- Day 23 bridge -->
+<div class="bridge" id="bridge" hidden>
+  <div class="bridge-card">
+    <p class="bridge-text">Now we know who Jesus grew up to be.</p>
+    <p class="bridge-text">Let's go back to the night He was born.</p>
+    <button class="btn btn-gold big" id="bridgeGo">Go to Bethlehem</button>
+  </div>
+</div>
+
+<!-- GROWN-UP SETTINGS -->
+<div class="modal" id="grownup" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div id="gateStep">
+      <h3 id="gateTitle">Grown-ups only</h3>
+      <p>What is <b id="gateQ"></b>?</p>
+      <div class="gate-display" id="gateDisplay" aria-live="polite"></div>
+      <div class="keypad" id="keypad"></div>
+    </div>
+    <div id="settingsStep" hidden>
+      <h3>Grown-up settings</h3>
+      <div class="set-row"><span>Start with the words on screen<small>Off means each night opens with the Bible reference, for reading from your own Bible.</small></span>
+        <label class="switch"><input type="checkbox" id="readToggle" aria-label="Start with the words on screen"><i></i></label></div>
+      <div class="set-row"><span>Talk-about-it question<small>One question to talk over after hanging the ornament.</small></span>
+        <label class="switch"><input type="checkbox" id="talkToggle" aria-label="Talk-about-it question"><i></i></label></div>
+      <div class="set-row"><span>Peek mode<small>Opens every night now, for previewing. Turn it off before the kids play.</small></span>
+        <label class="switch"><input type="checkbox" id="peekToggle" aria-label="Peek mode"><i></i></label></div>
+      <div class="set-row"><span>Sounds<small>Soft bells and chimes. No voices.</small></span>
+        <label class="switch"><input type="checkbox" id="soundToggle" aria-label="Sounds"><i></i></label></div>
+      <div class="set-actions">
+        <button class="btn btn-quiet" id="resetAll">Take every ornament off the tree</button>
+      </div>
+      <p class="fine">Nights open by this tablet's date: night 1 on December 1, and so on. Stories go in order, so a missed night waits for you. Progress is saved on this device only. Scripture: World English Bible (public domain).</p>
+    </div>
+    <button class="btn btn-gold modal-close" id="grownupClose">Done</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/text.js"></script>
+<script src="js/days.js"></script>
+<script src="js/art.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
