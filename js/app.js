@@ -117,8 +117,70 @@
     if (!nd || !unlocked(nd)) return;
     sfx.tap();
     if (nd === 23) bridge(() => openStory(nd, false));
+    else if (nd === 1 && !state.welcomed) welcome(() => openStory(1, false));
     else openStory(nd, false);
   });
+
+  // ---------- Welcome: three short screens before Night 1 ----------
+  function welcomeArt(i) {
+    const { bauble, starShape } = window.ART;
+    if (i === 0) {
+      // an open Bible with 24 little lights
+      const lights = Array.from({ length: 24 }, (_, k) => {
+        const a = Math.PI + (k / 23) * Math.PI, x = 260 + Math.cos(a) * 230, y = 175 + Math.sin(a) * 140;
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#F4C75A" opacity="${0.45 + (k % 3) * 0.2}"/>`;
+      }).join('');
+      return `<svg viewBox="0 0 520 240">${lights}<circle cx="260" cy="150" r="90" fill="url(#g-glow)" opacity=".7"/>
+        <path d="M260 200 C220 184 170 184 130 196 V96 C170 84 220 84 260 100Z" fill="#F5EDDD"/><path d="M260 200 C300 184 350 184 390 196 V96 C350 84 300 84 260 100Z" fill="#FFF8E7"/>
+        <path d="M150 116 C180 108 215 108 245 118 M150 136 C180 128 215 128 245 138 M150 156 C180 148 215 148 245 158 M275 118 C305 108 340 108 370 116 M275 138 C305 128 340 128 370 136 M275 158 C305 148 340 148 370 156" stroke="#C9B6A0" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M260 100 V200" stroke="#B8445A" stroke-width="4"/></svg>`;
+    }
+    if (i === 1) {
+      return `<svg viewBox="0 0 520 240"><path d="M260 20 L350 150 H170Z M260 80 L380 220 H140Z" fill="#2E6A4E"/>
+        <g transform="translate(205 160)"><circle r="16" fill="url(#g-rose)"/></g><g transform="translate(300 120)"><circle r="14" fill="url(#g-sky)"/></g>
+        <g transform="translate(250 196)"><circle r="14" fill="url(#g-leaf)"/></g>
+        ${window.ART.mysterySVG(1).replace('<svg class="mystery"', '<svg x="370" y="40" width="120" height="124" class="mystery"')}
+        <path d="M372 120 Q330 140 312 126" stroke="#F4C75A" stroke-width="3" stroke-dasharray="4 6" fill="none"/>
+        <g transform="translate(260 22)">${starShape(18, 'star-empty')}</g></svg>`;
+    }
+    // the story road, ending at the manger with the star above it
+    const segs = [[20, 3, 'angel'], [110, 15, 'boat'], [330, 4, 'crossPlain'], [430, 2, 'manger']];
+    const { SYM } = window.STORY;
+    return `<svg viewBox="0 0 520 240">` + segs.map(([x, n, ic], si) => {
+      const w = si === 1 ? 210 : si === 3 ? 70 : si === 0 ? 80 : 90;
+      const dots = Array.from({ length: n }, (_, k) => `<circle cx="${x + (w / (n + 1)) * (k + 1)}" cy="180" r="${n > 10 ? 5 : 7}" fill="none" stroke="#F5EDDD" stroke-opacity=".6" stroke-width="2"/>`).join('');
+      return `<rect x="${x}" y="164" width="${w}" height="32" rx="16" fill="${si === 3 ? 'rgba(244,199,90,.3)' : 'rgba(245,237,221,.1)'}"/>${dots}
+        <g transform="translate(${x + w / 2 - 22} 104) scale(.44)" class="sym" style="--dk:#1D2547">${SYM[ic]}</g>`;
+    }).join('') + `<circle cx="465" cy="70" r="46" fill="url(#g-glow)"/><g transform="translate(465 70)">${starShape(22, 'star-lit')}</g>
+      <path d="M40 222 H480" stroke="#F4C75A" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/><path d="M472 216 L484 222 L472 228" stroke="#F4C75A" stroke-width="2" fill="none"/></svg>`;
+  }
+  const WELCOME = [
+    'Every night until Christmas, we’ll read one story about Jesus from the Bible.',
+    'After the story, you’ll play a little part of it. Then a new ornament goes on our tree.',
+    'We’ll learn about Jesus’s whole life. Then on Christmas Eve, we’ll go back to the night He was born, and the star goes on top.',
+  ];
+  function welcome(then) {
+    let i = 0;
+    const show = () => {
+      const art = $('welcomeArt');
+      art.innerHTML = welcomeArt(i);
+      art.classList.remove('swap'); void art.offsetWidth; art.classList.add('swap');
+      $('welcomeText').textContent = WELCOME[i];
+      $('welcomeDots').innerHTML = WELCOME.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('');
+      $('welcomeNext').textContent = i === WELCOME.length - 1 ? (then ? 'Start Night 1' : 'Done') : 'Next';
+      $('welcomeSkip').hidden = i === WELCOME.length - 1;
+    };
+    const finish = () => {
+      $('welcome').hidden = true;
+      state.welcomed = true; save();
+      if (then) then();
+    };
+    $('welcomeNext').onclick = () => { sfx.chime(i + 2); if (i < WELCOME.length - 1) { i++; show(); } else finish(); };
+    $('welcomeSkip').onclick = finish;
+    $('welcome').hidden = false;
+    show();
+    $('welcomeNext').focus();
+  }
 
   // ---------- Night 23 bridge: rewind the tree, then go back to Bethlehem ----------
   function bridge(go) {
@@ -394,6 +456,7 @@
     state.done = {}; save(); renderHome(); toast('The tree is empty again');
   });
   $('grownupClose').addEventListener('click', () => { $('grownup').hidden = true; });
+  $('replayWelcome').addEventListener('click', () => { $('grownup').hidden = true; welcome(null); });
 
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;

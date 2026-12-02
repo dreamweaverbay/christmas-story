@@ -139,6 +139,17 @@
   </div>
 </div>
 
+<!-- Welcome: shown once, before Night 1 -->
+<div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeText" hidden>
+  <div class="welcome-card">
+    <div class="welcome-art" id="welcomeArt" aria-hidden="true"></div>
+    <p class="welcome-text" id="welcomeText"></p>
+    <div class="welcome-dots" id="welcomeDots" aria-hidden="true"></div>
+    <button class="btn btn-gold big" id="welcomeNext">Next</button>
+    <button class="link-btn" id="welcomeSkip">Skip</button>
+  </div>
+</div>
+
 <!-- Day 23 bridge -->
 <div class="bridge" id="bridge" hidden>
   <div class="bridge-card">
@@ -168,6 +179,7 @@
       <div class="set-row"><span>Sounds<small>Soft bells and chimes. No voices.</small></span>
         <label class="switch"><input type="checkbox" id="soundToggle" aria-label="Sounds"><i></i></label></div>
       <div class="set-actions">
+        <button class="btn btn-quiet" id="replayWelcome">Show the welcome again</button>
         <button class="btn btn-quiet" id="resetAll">Take every ornament off the tree</button>
       </div>
       <p class="fine">Nights open by this tablet's date: night 1 on December 1, and so on. Stories go in order, so a missed night waits for you. Progress is saved on this device only. Scripture: World English Bible (public domain).</p>

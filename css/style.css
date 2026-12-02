@@ -349,6 +349,23 @@ button { font: inherit; color: inherit; }
 .orn-verse span { display: block; margin-top: .3rem; font-size: .9rem; color: rgba(36, 31, 58, .65); }
 .orn-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
+/* welcome */
+.welcome {
+  position: fixed; inset: 0; z-index: 26; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(circle at 50% 40%, rgba(46, 58, 107, .97), rgba(19, 26, 58, .99) 65%);
+  animation: fade .5s ease-out;
+}
+.welcome-card { text-align: center; max-width: 38rem; display: flex; flex-direction: column; align-items: center; }
+.welcome-art { height: clamp(150px, 30vh, 240px); width: min(100%, 520px); margin-bottom: 1.2rem; display: grid; place-items: center; }
+.welcome-art svg { height: 100%; width: 100%; overflow: visible; }
+.welcome-text { margin: 0 0 1.4rem; font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.2; font-weight: 600; text-wrap: balance; min-height: 2.4em; }
+.welcome-dots { display: flex; gap: 10px; margin-bottom: 1.4rem; }
+.welcome-dots span { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(245, 237, 221, .5); }
+.welcome-dots span.on { background: var(--lamp); border-color: var(--lamp); }
+.welcome .link-btn { margin-top: .6rem; color: var(--muted); }
+.welcome-art.swap { animation: rise .45s ease-out; }
+.set-actions { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
 /* bridge */
 .bridge {
   position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; padding: 24px;
