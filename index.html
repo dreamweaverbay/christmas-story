@@ -82,6 +82,16 @@
     </div>
   </div>
 
+  <!-- step: recap to read aloud -->
+  <div class="step" id="stepRecap" hidden>
+    <div class="recap">
+      <p class="recap-lead">What happened <span>Read this aloud</span></p>
+      <p class="recap-text" id="recapText"></p>
+      <p class="recap-big" id="recapBig"></p>
+      <button class="btn btn-gold big" id="recapDone">Play the story</button>
+    </div>
+  </div>
+
   <!-- step: play -->
   <div class="step step-play" id="stepPlay" hidden>
     <p class="play-hint" id="playHint" aria-live="polite"></p>
@@ -172,6 +182,8 @@
       <h3>Grown-up settings</h3>
       <div class="set-row"><span>Start with the words on screen<small>Off means each night opens with the Bible reference, for reading from your own Bible.</small></span>
         <label class="switch"><input type="checkbox" id="readToggle" aria-label="Start with the words on screen"><i></i></label></div>
+      <div class="set-row"><span>Recap after the reading<small>A short retelling in kid-friendly words to read aloud before the activity.</small></span>
+        <label class="switch"><input type="checkbox" id="recapToggle" aria-label="Recap after the reading"><i></i></label></div>
       <div class="set-row"><span>Talk-about-it question<small>One question to talk over after hanging the ornament.</small></span>
         <label class="switch"><input type="checkbox" id="talkToggle" aria-label="Talk-about-it question"><i></i></label></div>
       <div class="set-row"><span>Peek mode<small>Opens every night now, for previewing. Turn it off before the kids play.</small></span>
@@ -192,6 +204,7 @@
 
 <script src="js/text.js"></script>
 <script src="js/days.js"></script>
+<script src="js/recaps.js"></script>
 <script src="js/art.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/scenes-a.js"></script>

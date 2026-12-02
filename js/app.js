@@ -6,7 +6,7 @@
 
   // ---------- state ----------
   const KEY = 'christmas-story-v1';
-  const state = Object.assign({ done: {}, readHere: true, talk: true, peek: false, sound: true }, load());
+  const state = Object.assign({ done: {}, readHere: true, talk: true, recap: true, peek: false, sound: true }, load());
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } }
   const doneSet = () => new Set(Object.keys(state.done).map(Number));
@@ -206,7 +206,7 @@
   // ---------- story stage ----------
   let cur = null; // { day, replay }
   let stopScene = null;
-  const STEPS = ['stepIntro', 'stepRead', 'stepBible', 'stepPlay'];
+  const STEPS = ['stepIntro', 'stepRead', 'stepBible', 'stepRecap', 'stepPlay'];
   function showStep(id) {
     STEPS.forEach(s => { $(s).hidden = s !== id; });
     if (id !== 'stepPlay' && stopScene) { stopScene(); stopScene = null; }
@@ -244,8 +244,19 @@
   $('readHere').addEventListener('click', () => { sfx.tap(); showReading(); });
   $('readBible').addEventListener('click', () => { sfx.tap(); showBible(); });
   $('bibleSwitch').addEventListener('click', showReading);
-  $('readDone').addEventListener('click', () => { sfx.tap(); startPlay(); });
-  $('bibleDone').addEventListener('click', () => { sfx.tap(); startPlay(); });
+  $('readDone').addEventListener('click', () => { sfx.tap(); afterReading(); });
+  $('bibleDone').addEventListener('click', () => { sfx.tap(); afterReading(); });
+  $('recapDone').addEventListener('click', () => { sfx.tap(); startPlay(); });
+
+  function afterReading() {
+    const rc = window.RECAPS[cur.day];
+    if (!state.recap || !rc) return startPlay();
+    $('recapText').textContent = rc.text;
+    $('recapBig').textContent = rc.big;
+    showStep('stepRecap');
+    $('stepRecap').scrollTop = 0;
+    $('recapDone').focus({ preventScroll: true });
+  }
 
   function showReading() {
     const day = cur.day, d = DAYS[day], text = window.SCRIPTURE[day];
@@ -437,11 +448,13 @@
     $('settingsStep').hidden = false;
     $('readToggle').checked = state.readHere;
     $('talkToggle').checked = state.talk;
+    $('recapToggle').checked = state.recap;
     $('peekToggle').checked = state.peek;
     $('soundToggle').checked = state.sound;
   }
   $('readToggle').addEventListener('change', e => { state.readHere = e.target.checked; save(); });
   $('talkToggle').addEventListener('change', e => { state.talk = e.target.checked; save(); });
+  $('recapToggle').addEventListener('change', e => { state.recap = e.target.checked; save(); });
   $('peekToggle').addEventListener('change', e => { state.peek = e.target.checked; save(); renderHome(); });
   $('soundToggle').addEventListener('change', e => { state.sound = e.target.checked; save(); window.ART.setSound(state.sound); paintSound(); });
   $('resetAll').addEventListener('click', () => {
